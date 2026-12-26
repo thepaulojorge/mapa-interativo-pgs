@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Encontre um pequeno grupo perto de você." />
+  <title>Mapa de PGs | Igreja Batista Memorial em Teresópolis</title>
+  <meta name="theme-color" content="#1b1f2f" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" />
+
+  <!-- Leaflet: biblioteca do mapa -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+  <main class="app">
+
+    <header class="topo">
+      <img class="logo" src="/LogoIBMT.webp" width="900" height="260" alt="Igreja Batista Memorial em Teresópolis" />
+      <h1>Tem um PG <span>perto de você.</span></h1>
+
+      <!-- Os números são calculados pelo script.js -->
+      <ul class="numeros">
+        <li><strong id="totalPgs"></strong> PGs</li>
+        <li><strong id="totalBairros"></strong> bairros</li>
+        <li><strong id="totalDias"></strong> dias da semana</li>
+      </ul>
+    </header>
+
+    <section class="painel" aria-label="Lista de pequenos grupos">
+      <!-- Os botões de tipo são criados pelo script.js -->
+      <div class="tipos" id="tipos" role="group" aria-label="Filtrar por tipo de PG"></div>
+
+      <div class="filtros">
+        <label class="campo">
+          <span>Buscar</span>
+          <input type="search" id="busca" placeholder="Nome ou bairro" autocomplete="off" />
+        </label>
+
+        <label class="campo">
+          <span>Dia</span>
+          <!-- As opções de dia são criadas pelo script.js -->
+          <select id="filtroDia">
+            <option value="">Todos</option>
+          </select>
+        </label>
+
+        <button type="button" class="btn btn-local" id="btnLocal">Mostrar os mais próximos de mim</button>
+      </div>
+
+      <p class="status" id="status" role="status"></p>
+
+      <ul class="lista" id="lista"></ul>
+    </section>
+
+    <div id="mapa" aria-label="Mapa dos pequenos grupos"></div>
+
+  </main>
+
+  <!-- Molde do card: o script.js copia este bloco para cada PG -->
+  <template id="moldeCard">
+    <li class="card">
+      <div class="card-topo">
+        <span class="etiqueta"></span>
+        <span class="card-distancia"></span>
+      </div>
+      <h2 class="card-nome"></h2>
+      <p class="card-quando"></p>
+      <p class="card-info"></p>
+      <div class="card-acoes">
+        <a class="btn btn-whats" target="_blank" rel="noopener">Quero conhecer</a>
+        <button type="button" class="btn btn-mapa">Ver no mapa</button>
+      </div>
+    </li>
+  </template>
+
+  <!-- Molde do balão que abre no mapa -->
+  <template id="moldeBalao">
+    <div class="balao">
+      <div class="balao-topo">
+        <span class="etiqueta"></span>
+        <span class="balao-bairro"></span>
+      </div>
+      <h2 class="balao-nome"></h2>
+      <p class="balao-encontro">
+        <span>Encontro</span>
+        <strong class="balao-dia"></strong>
+        <span class="balao-hora"></span>
+      </p>
+      <p class="balao-aviso">Região aproximada. O responsável passa o endereço na conversa.</p>
+      <a class="btn btn-whats" target="_blank" rel="noopener">Quero conhecer</a>
+    </div>
+  </template>
+
+  <!-- A ordem importa: Leaflet, depois os dados, depois a lógica -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="/psg.js"></script>
+  <script src="/script.js"></script>
+</body>
+</html>

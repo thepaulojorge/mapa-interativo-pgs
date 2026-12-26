@@ -1,0 +1,255 @@
+/* ── CORES E FONTE ─────────────────────────────────────────── */
+:root {
+  --fundo: #1b1f2f;            /* azul da placa, mais escuro */
+  --papel: #252a3d;            /* azul da placa */
+  --campo: #141724;
+  --linha: #424962;
+  --texto: #ffffff;
+  --suave: #bcc1d1;
+  --vermelho: #c8213a;         /* sol e montanhas da logo */
+  --vermelho-claro: #f7566e;   /* para letras sobre o azul */
+}
+
+/* ── BASE ──────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Outfit', system-ui, sans-serif;
+  color: var(--texto);
+  background: var(--fundo);
+  line-height: 1.45;
+  color-scheme: dark;
+}
+
+button, input, select { font: inherit; color: inherit; }
+
+:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+
+/* ── ESTRUTURA (celular primeiro) ──────────────────────────── */
+/* Cada área tem um nome, e a ordem na tela é a deste desenho */
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "topo"
+    "mapa"
+    "painel";
+}
+
+#mapa {
+  grid-area: mapa;
+  height: 46vh;
+  min-height: 360px;
+  background: var(--fundo);
+  z-index: 0; /* mantém as camadas do Leaflet abaixo do resto da página */
+}
+
+/* Tema escuro do mapa, feito em etapas: tira as cores, inverte claro
+   e escuro, ajusta a luz e depois tinge de azul (sepia + hue-rotate) */
+#mapa .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(1.35) sepia(0.6) hue-rotate(190deg) saturate(1.3);
+  opacity: 0.7;
+}
+
+.painel { grid-area: painel; padding: 20px 16px 32px; }
+
+/* ── TOPO ──────────────────────────────────────────────────── */
+.topo { grid-area: topo; padding: 20px 16px; }
+.logo { display: block; width: 190px; height: auto; }
+
+.topo h1 {
+  margin-top: 20px;
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.topo h1 span { display: block; color: var(--vermelho-claro); }
+
+.numeros { display: flex; gap: 24px; margin-top: 16px; list-style: none; }
+.numeros li { font-size: 0.875rem; color: var(--suave); }
+.numeros strong {
+  display: block;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--texto);
+}
+
+/* ── TIPOS DE PG ───────────────────────────────────────────── */
+/* --cor é definida pelo script.js em cada botão, ponto e etiqueta */
+.tipos { display: grid; margin-bottom: 20px; }
+
+.tipo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 14px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--linha);
+  cursor: pointer;
+}
+.tipo::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  background: var(--cor);
+  border-radius: 50%;
+}
+.tipo span { flex: 1; font-weight: 600; }
+.tipo:hover { background: var(--papel); }
+.tipo[aria-pressed="true"] {
+  background: var(--vermelho);
+  border-color: transparent;
+  border-radius: 10px;
+}
+
+/* ── FILTROS ───────────────────────────────────────────────── */
+.filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.campo span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  font-size: 1rem; /* 16px: evita o zoom automático do iPhone */
+  background: var(--campo);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+}
+.campo input::placeholder { color: var(--suave); opacity: 1; }
+
+/* ── BOTÕES ────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.btn-whats { background: var(--vermelho); color: #ffffff; }
+.btn-whats:hover { background: #a81a2f; }
+
+.btn-mapa,
+.btn-local { background: transparent; border-color: var(--linha); }
+.btn-mapa:hover,
+.btn-local:hover { background: var(--linha); }
+
+.btn-local { grid-column: 1 / -1; }
+.btn-local:disabled { opacity: 0.6; cursor: wait; }
+
+/* ── ETIQUETA COLORIDA DO TIPO ─────────────────────────────── */
+.etiqueta {
+  padding: 3px 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #141724;
+  background: var(--cor);
+  border-radius: 99px;
+}
+
+/* ── LISTA E CARDS ─────────────────────────────────────────── */
+.status { margin: 16px 0 10px; font-size: 0.9375rem; color: var(--suave); }
+
+.lista { display: grid; gap: 12px; list-style: none; }
+
+.card {
+  padding: 16px;
+  background: var(--papel);
+  border: 1px solid transparent;
+  border-radius: 14px;
+}
+.card.ativo { border-color: #ffffff; }
+
+.card-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.card-distancia { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+.card-nome { margin-top: 10px; font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+.card-quando { margin-top: 4px; font-weight: 600; }
+.card-info { color: var(--suave); }
+
+.card-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.card-acoes .btn { flex: 1 1 auto; }
+
+/* ── PONTOS DO MAPA ────────────────────────────────────────── */
+.ponto { display: grid; place-items: center; }
+.ponto span {
+  width: 15px;
+  height: 15px;
+  background: var(--cor);
+  border: 2px solid #141724;
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--cor); /* brilho */
+  transition: transform 0.2s;
+}
+.ponto:hover span { transform: scale(1.3); }
+.ponto.ativo span { transform: scale(1.6); border-color: #ffffff; }
+
+/* ── BALÃO DO MAPA ─────────────────────────────────────────── */
+.leaflet-container { font-family: inherit; }
+.leaflet-popup-content-wrapper {
+  color: var(--texto);
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: 16px;
+}
+.leaflet-popup-tip { background: var(--papel); }
+.leaflet-popup-content { margin: 16px; line-height: 1.4; }
+.leaflet-container a.leaflet-popup-close-button { top: 4px; right: 4px; color: var(--suave); }
+
+.balao-topo { display: flex; align-items: center; gap: 10px; padding-right: 16px; }
+.balao-bairro { font-size: 0.875rem; font-weight: 600; color: var(--suave); }
+.balao-nome { margin-top: 10px; font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+
+/* "p" + classe: precisa vencer a margem que o Leaflet põe nos parágrafos */
+.balao p.balao-encontro {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  font-size: 0.875rem;
+  background: var(--campo);
+  border-radius: 10px;
+}
+.balao-encontro strong { display: block; font-size: 1.125rem; }
+.balao p.balao-aviso { margin: 10px 0 12px; font-size: 0.8125rem; color: var(--suave); }
+.balao .btn { width: 100%; }
+.leaflet-container .balao a.btn-whats { color: #ffffff; }
+
+/* Botões de zoom e créditos no tema escuro */
+.leaflet-container .leaflet-bar a { color: #ffffff; background: var(--papel); border-color: var(--linha); }
+.leaflet-container .leaflet-control-attribution { color: var(--suave); background: rgb(20 23 36 / 0.8); }
+.leaflet-container .leaflet-control-attribution a { color: #ffffff; }
+
+/* ── COMPUTADOR ────────────────────────────────────────────── */
+@media (min-width: 860px) {
+  .app {
+    height: 100vh;
+    grid-template-columns: 420px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "topo   mapa"
+      "painel mapa";
+  }
+  .topo { padding: 24px 24px 16px; }
+  .painel { overflow-y: auto; padding: 8px 24px 24px; }
+  #mapa { height: 100%; }
+}
