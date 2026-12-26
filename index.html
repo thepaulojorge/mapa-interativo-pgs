@@ -3,9 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Encontre um pequeno grupo perto de você." />
   <title>Mapa de PGs | Igreja Batista Memorial em Teresópolis</title>
+  <meta name="description" content="Encontre um pequeno grupo da Igreja Batista Memorial em Teresópolis perto de você." />
   <meta name="theme-color" content="#1b1f2f" />
+
+  <!-- Ícone da aba e do atalho no celular -->
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+
+  <!-- Prévia do link no WhatsApp e nas redes. Aqui os endereços precisam ser completos -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:url" content="https://thepaulojorge.github.io/mapa-interativo-pgs/" />
+  <meta property="og:title" content="Tem um PG perto de você" />
+  <meta property="og:description" content="Encontre um pequeno grupo da Igreja Batista Memorial em Teresópolis." />
+  <meta property="og:image" content="https://thepaulojorge.github.io/mapa-interativo-pgs/previa.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Mapa de Teresópolis com pontos coloridos que marcam os pequenos grupos" />
+  <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,14 +29,32 @@
 
   <!-- Leaflet: biblioteca do mapa -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+
+  <!-- Aparece só para quem navega pelo teclado (tecla Tab) -->
+  <a class="pular" href="#painel">Pular para a lista de PGs</a>
 
   <main class="app">
 
     <header class="topo">
-      <img class="logo" src="/LogoIBMT.webp" width="900" height="260" alt="Igreja Batista Memorial em Teresópolis" />
+      <div class="topo-linha">
+        <img class="logo" src="logo.png" width="900" height="260" alt="Igreja Batista Memorial em Teresópolis" />
+        <button type="button" class="btn btn-acesso" id="btnAcesso" aria-expanded="false" aria-controls="opcoesAcesso">Acessibilidade</button>
+      </div>
+
+      <div class="acesso" id="opcoesAcesso" hidden>
+        <fieldset>
+          <legend>Tamanho do texto</legend>
+          <label><input type="radio" name="texto" value="normal" checked /> <span>Normal</span></label>
+          <label><input type="radio" name="texto" value="grande" /> <span>Grande</span></label>
+          <label><input type="radio" name="texto" value="maior" /> <span>Maior</span></label>
+        </fieldset>
+        <label class="opcao"><input type="checkbox" id="opContraste" /> Alto contraste</label>
+        <label class="opcao"><input type="checkbox" id="opLetras" /> Letras nos pontos, além das cores</label>
+      </div>
+
       <h1>Tem um PG <span>perto de você.</span></h1>
 
       <!-- Os números são calculados pelo script.js -->
@@ -31,7 +65,7 @@
       </ul>
     </header>
 
-    <section class="painel" aria-label="Lista de pequenos grupos">
+    <section class="painel" id="painel" tabindex="-1" aria-label="Lista de pequenos grupos">
       <!-- Os botões de tipo são criados pelo script.js -->
       <div class="tipos" id="tipos" role="group" aria-label="Filtrar por tipo de PG"></div>
 
@@ -57,9 +91,12 @@
       <ul class="lista" id="lista"></ul>
     </section>
 
-    <div id="mapa" aria-label="Mapa dos pequenos grupos"></div>
+    <div id="mapa" role="region" aria-label="Mapa dos pequenos grupos"></div>
 
   </main>
+
+  <!-- Mensagens rápidas, como "Salvo nos favoritos" -->
+  <p class="aviso" id="aviso" role="status"></p>
 
   <!-- Molde do card: o script.js copia este bloco para cada PG -->
   <template id="moldeCard">
@@ -67,6 +104,9 @@
       <div class="card-topo">
         <span class="etiqueta"></span>
         <span class="card-distancia"></span>
+        <button type="button" class="btn-icone btn-fav">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>
+        </button>
       </div>
       <h2 class="card-nome"></h2>
       <p class="card-quando"></p>
@@ -80,25 +120,41 @@
 
   <!-- Molde do balão que abre no mapa -->
   <template id="moldeBalao">
-    <div class="balao">
+    <div class="balao" role="dialog" tabindex="-1">
       <div class="balao-topo">
         <span class="etiqueta"></span>
         <span class="balao-bairro"></span>
       </div>
-      <h2 class="balao-nome"></h2>
+      <div class="balao-titulo">
+        <h2 class="balao-nome"></h2>
+        <button type="button" class="btn-icone btn-fav">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/></svg>
+        </button>
+      </div>
       <p class="balao-encontro">
         <span>Encontro</span>
         <strong class="balao-dia"></strong>
         <span class="balao-hora"></span>
       </p>
       <p class="balao-aviso">Região aproximada. O responsável passa o endereço na conversa.</p>
-      <a class="btn btn-whats" target="_blank" rel="noopener">Quero conhecer</a>
+      <div class="balao-acoes">
+        <a class="btn btn-whats" target="_blank" rel="noopener">Quero conhecer</a>
+        <button type="button" class="btn-icone btn-compartilhar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 12v7h14v-7"/></svg>
+        </button>
+      </div>
+      <!-- Aparece só em telas grandes: no celular a pessoa já toca no botão -->
+      <div class="balao-qr">
+        <div class="qr"></div>
+        <p>Aponte a câmera para conversar pelo celular.</p>
+      </div>
     </div>
   </template>
 
-  <!-- A ordem importa: Leaflet, depois os dados, depois a lógica -->
+  <!-- A ordem importa: bibliotecas, depois os dados, depois a lógica -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="/psg.js"></script>
-  <script src="/script.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="pgs.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

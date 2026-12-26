@@ -8,7 +8,29 @@
   --suave: #bcc1d1;
   --vermelho: #c8213a;         /* sol e montanhas da logo */
   --vermelho-claro: #f7566e;   /* para letras sobre o azul */
+  --sobre-vermelho: #ffffff;   /* letras em cima do vermelho */
+  --estrela: #ffd24d;
 }
+
+/* ── OPÇÕES DE ACESSIBILIDADE ──────────────────────────────── */
+/* As letras usam rem, então mudar o tamanho aqui muda a página toda */
+[data-texto="grande"] { font-size: 118.75%; }
+[data-texto="maior"]  { font-size: 137.5%; }
+
+/* Alto contraste: só troca as variáveis de cor */
+.contraste {
+  --fundo: #000000;
+  --papel: #000000;
+  --campo: #000000;
+  --linha: #ffffff;
+  --suave: #ffffff;
+  --vermelho: #ffe14d;
+  --vermelho-claro: #ffe14d;
+  --sobre-vermelho: #000000;
+}
+.contraste .topo { background: #1b1f2f; } /* o mesmo fundo da logo */
+.contraste .card { border-color: var(--linha); }
+.contraste .card.ativo { outline: 3px solid var(--vermelho); }
 
 /* ── BASE ──────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -25,6 +47,24 @@ button, input, select { font: inherit; color: inherit; }
 
 :focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
 
+[hidden] { display: none !important; }
+
+/* Fica fora da tela até receber o foco do teclado */
+.pular {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  padding: 12px 16px;
+  font-weight: 700;
+  color: #141724;
+  background: #ffffff;
+  border-radius: 10px;
+  transform: translateY(-200%);
+}
+.pular:focus { transform: none; }
+.painel:focus { outline: none; }
+
 /* ── ESTRUTURA (celular primeiro) ──────────────────────────── */
 /* Cada área tem um nome, e a ordem na tela é a deste desenho */
 .app {
@@ -39,7 +79,7 @@ button, input, select { font: inherit; color: inherit; }
 #mapa {
   grid-area: mapa;
   height: 46vh;
-  min-height: 360px;
+  min-height: 25rem; /* em rem, cresce junto com o texto do balão */
   background: var(--fundo);
   z-index: 0; /* mantém as camadas do Leaflet abaixo do resto da página */
 }
@@ -55,7 +95,26 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ── TOPO ──────────────────────────────────────────────────── */
 .topo { grid-area: topo; padding: 20px 16px; }
+.topo-linha { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .logo { display: block; width: 190px; height: auto; }
+
+.btn.btn-acesso { padding: 0 12px; font-size: 0.875rem; background: transparent; border-color: var(--linha); }
+.btn.btn-acesso:hover { background: var(--linha); }
+.contraste .btn-acesso:hover { color: #000000; }
+
+.acesso {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--papel);
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+}
+.acesso fieldset { display: flex; flex-wrap: wrap; gap: 4px 16px; border: 0; }
+.acesso legend { margin-bottom: 2px; font-weight: 700; }
+.acesso label { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
+.acesso input { width: 20px; height: 20px; accent-color: var(--vermelho-claro); }
 
 .topo h1 {
   margin-top: 20px;
@@ -100,8 +159,16 @@ button, input, select { font: inherit; color: inherit; }
   border-radius: 50%;
 }
 .tipo span { flex: 1; font-weight: 600; }
+.tipo-favoritos::before {
+  width: 15px;
+  height: 15px;
+  margin: 0 -2px;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 63% 34%, 100% 36%, 71% 59%, 81% 95%, 50% 74%, 19% 95%, 29% 59%, 0 36%, 37% 34%);
+}
 .tipo:hover { background: var(--papel); }
 .tipo[aria-pressed="true"] {
+  color: var(--sobre-vermelho);
   background: var(--vermelho);
   border-color: transparent;
   border-radius: 10px;
@@ -124,7 +191,7 @@ button, input, select { font: inherit; color: inherit; }
 .campo input,
 .campo select {
   width: 100%;
-  height: 46px;
+  min-height: 46px;
   padding: 0 12px;
   font-size: 1rem; /* 16px: evita o zoom automático do iPhone */
   background: var(--campo);
@@ -148,16 +215,43 @@ button, input, select { font: inherit; color: inherit; }
   cursor: pointer;
 }
 
-.btn-whats { background: var(--vermelho); color: #ffffff; }
-.btn-whats:hover { background: #a81a2f; }
+.btn-whats { background: var(--vermelho); color: var(--sobre-vermelho); }
+.btn-whats:hover { filter: brightness(0.85); }
 
 .btn-mapa,
 .btn-local { background: transparent; border-color: var(--linha); }
 .btn-mapa:hover,
 .btn-local:hover { background: var(--linha); }
+.contraste .btn-mapa:hover,
+.contraste .btn-local:hover { color: #000000; }
 
 .btn-local { grid-column: 1 / -1; }
 .btn-local:disabled { opacity: 0.6; cursor: wait; }
+
+/* Botões só com ícone (favoritar e compartilhar) */
+.btn-icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  background: transparent;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.btn-icone svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.btn-icone:hover { border-color: #ffffff; }
+.btn-fav { border-color: transparent; }
+.btn-fav[aria-pressed="true"] svg { fill: var(--estrela); stroke: var(--estrela); }
 
 /* ── ETIQUETA COLORIDA DO TIPO ─────────────────────────────── */
 .etiqueta {
@@ -182,9 +276,9 @@ button, input, select { font: inherit; color: inherit; }
 }
 .card.ativo { border-color: #ffffff; }
 
-.card-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.card-distancia { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
-.card-nome { margin-top: 10px; font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+.card-topo { display: flex; align-items: center; gap: 12px; margin: -8px -8px 0 0; }
+.card-distancia { margin-left: auto; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+.card-nome { margin-top: 4px; font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
 .card-quando { margin-top: 4px; font-weight: 600; }
 .card-info { color: var(--suave); }
 
@@ -201,9 +295,27 @@ button, input, select { font: inherit; color: inherit; }
   border-radius: 50%;
   box-shadow: 0 0 12px var(--cor); /* brilho */
   transition: transform 0.2s;
+  font-size: 0; /* a letra existe, mas só aparece com a opção ligada */
 }
 .ponto:hover span { transform: scale(1.3); }
 .ponto.ativo span { transform: scale(1.6); border-color: #ffffff; }
+.ponto.favorito span { outline: 2px solid var(--estrela); outline-offset: 3px; }
+
+/* Opção "Letras nos pontos": a cor deixa de ser a única pista */
+.letras .ponto span,
+.letras .tipo:not([data-letra=""])::before {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  color: #141724;
+}
+.letras .tipo:not([data-letra=""])::before { content: attr(data-letra); }
+.letras .tipo-favoritos::before { content: '' !important; }
+.letras .ponto.ativo span { transform: scale(1.3); }
 
 /* ── BALÃO DO MAPA ─────────────────────────────────────────── */
 .leaflet-container { font-family: inherit; }
@@ -219,11 +331,13 @@ button, input, select { font: inherit; color: inherit; }
 
 .balao-topo { display: flex; align-items: center; gap: 10px; padding-right: 16px; }
 .balao-bairro { font-size: 0.875rem; font-weight: 600; color: var(--suave); }
-.balao-nome { margin-top: 10px; font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+.balao { outline: none; }
+.balao-titulo { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px -8px 0 0; }
+.balao-nome { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
 
 /* "p" + classe: precisa vencer a margem que o Leaflet põe nos parágrafos */
 .balao p.balao-encontro {
-  margin: 12px 0 0;
+  margin: 6px 0 0;
   padding: 10px 12px;
   font-size: 0.875rem;
   background: var(--campo);
@@ -231,8 +345,34 @@ button, input, select { font: inherit; color: inherit; }
 }
 .balao-encontro strong { display: block; font-size: 1.125rem; }
 .balao p.balao-aviso { margin: 10px 0 12px; font-size: 0.8125rem; color: var(--suave); }
-.balao .btn { width: 100%; }
-.leaflet-container .balao a.btn-whats { color: #ffffff; }
+.balao-acoes { display: flex; gap: 8px; }
+.balao-acoes .btn { flex: 1; }
+.leaflet-container .balao a.btn-whats { color: var(--sobre-vermelho); }
+
+.balao-qr { display: none; align-items: center; gap: 12px; margin-top: 12px; }
+.balao-qr .qr { flex-shrink: 0; width: 120px; background: #ffffff; border-radius: 8px; overflow: hidden; }
+.balao-qr svg { display: block; width: 100%; height: auto; }
+.balao .balao-qr p { margin: 0; font-size: 0.875rem; }
+
+/* ── MENSAGEM RÁPIDA ───────────────────────────────────────── */
+.aviso {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 5;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  font-weight: 600;
+  color: #141724;
+  background: #ffffff;
+  border-radius: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.aviso.visivel { opacity: 1; transform: translate(-50%, 0); }
 
 /* Botões de zoom e créditos no tema escuro */
 .leaflet-container .leaflet-bar a { color: #ffffff; background: var(--papel); border-color: var(--linha); }
@@ -240,16 +380,34 @@ button, input, select { font: inherit; color: inherit; }
 .leaflet-container .leaflet-control-attribution a { color: #ffffff; }
 
 /* ── COMPUTADOR ────────────────────────────────────────────── */
+/* A página rola e o mapa fica parado, ocupando a altura da tela */
 @media (min-width: 860px) {
   .app {
-    height: 100vh;
-    grid-template-columns: 420px minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: 26rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     grid-template-areas:
       "topo   mapa"
       "painel mapa";
   }
   .topo { padding: 24px 24px 16px; }
-  .painel { overflow-y: auto; padding: 8px 24px 24px; }
-  #mapa { height: 100%; }
+  .painel { padding: 8px 24px 24px; }
+  #mapa { position: sticky; top: 0; height: 100vh; }
+  .balao-qr { display: flex; }
+}
+
+/* ── MODO TOTEM (endereço com ?totem) ──────────────────────── */
+/* Num aparelho público, o contato é pelo QR code e nada é salvo */
+.totem .btn-whats,
+.totem .btn-compartilhar,
+.totem .btn-fav,
+.totem .tipo-favoritos { display: none; }
+.totem .card-topo { margin: 0; }
+.totem .card-nome,
+.totem .balao-titulo { margin-top: 10px; }
+.totem .balao-qr { display: flex; }
+.totem .balao-qr .qr { width: 160px; }
+
+/* ── MENOS MOVIMENTO ───────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
 }

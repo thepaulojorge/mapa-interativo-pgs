@@ -7,16 +7,44 @@ const listaEl    = document.getElementById('lista');
 const moldeCard  = document.getElementById('moldeCard');
 const moldeBalao = document.getElementById('moldeBalao');
 const tiposEl    = document.getElementById('tipos');
+const avisoEl    = document.getElementById('aviso');
 
 // ── ESTADO ────────────────────────────────────────────────────
 let posicaoUsuario = null;  // { lat, lng } depois que a pessoa permite
 let marcadorUsuario = null;
-let tipoAtivo = '';         // '' mostra todos os tipos
+let tipoAtivo = '';         // '' mostra todos; 'favoritos' mostra só os salvos
+let voltarFoco = null;      // quem recebe o foco quando o balão fecha
 let pgAtivo = null;         // id do PG selecionado
 const marcadores = {};      // guarda o marcador de cada PG pelo id
 
+// O endereço com ?totem no final liga o modo totem (bloco 9)
+const modoTotem = new URLSearchParams(location.search).has('totem');
+
+// ── MEMÓRIA DO NAVEGADOR ──────────────────────────────────────
+// O prefixo evita misturar com outros projetos do mesmo github.io.
+// O try/catch cobre navegadores que bloqueiam o localStorage.
+function salvar(chave, valor) {
+  if (modoTotem) return; // o totem é de todos, então não guarda nada
+  try { localStorage.setItem(`mapaPgs:${chave}`, JSON.stringify(valor)); } catch {}
+}
+
+function ler(chave, padrao) {
+  if (modoTotem) return padrao;
+  try { return JSON.parse(localStorage.getItem(`mapaPgs:${chave}`)) ?? padrao; } catch { return padrao; }
+}
+
+const favoritos = new Set(ler('favoritos', []));
+
+// Respeita quem pediu menos movimento nas configurações do aparelho
+const menosMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // ── 1. MAPA ───────────────────────────────────────────────────
-const mapa = L.map('mapa');
+const mapa = L.map('mapa', {
+  zoomControl: false,
+  zoomAnimation: !menosMovimento,
+  fadeAnimation: !menosMovimento
+});
+L.control.zoom({ zoomInTitle: 'Aproximar', zoomOutTitle: 'Afastar' }).addTo(mapa);
 
 // Fornecedor das imagens do mapa. O tema escuro é aplicado no style.css
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -25,13 +53,16 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(mapa);
 
 // Enquadra todos os PGs na tela
-mapa.fitBounds(pgs.map(pg => [pg.lat, pg.lng]), { padding: [50, 50], maxZoom: 15 });
+function enquadrarTodos() {
+  mapa.fitBounds(pgs.map(pg => [pg.lat, pg.lng]), { padding: [50, 50], maxZoom: 15, animate: false });
+}
+enquadrarTodos();
 
 // Ponto colorido: a cor vem do tipo do PG
 function iconePG(pg, ativo) {
   return L.divIcon({
-    className: ativo ? 'ponto ativo' : 'ponto',
-    html: `<span style="--cor: ${tipoDe(pg).cor}"></span>`,
+    className: `ponto${ativo ? ' ativo' : ''}${favoritos.has(pg.id) ? ' favorito' : ''}`,
+    html: `<span style="--cor: ${tipoDe(pg).cor}">${letraDe(tipoDe(pg))}</span>`,
     iconSize: [36, 36],  // área de toque, maior que o ponto visível
     popupAnchor: [0, -10]
   });
@@ -46,6 +77,11 @@ function linkWhatsApp(pg) {
 // Acha o tipo (nome e cor) de um PG
 function tipoDe(pg) {
   return tipos.find(tipo => tipo.id === pg.tipo);
+}
+
+// Primeira letra do tipo. Ajuda quem não distingue bem as cores
+function letraDe(tipo) {
+  return tipo.nome[0];
 }
 
 // "Quarta-feira" vira "Toda quarta"; "Sábado" vira "Todo sábado"
@@ -65,6 +101,14 @@ function preencherEtiqueta(el, pg) {
   el.style.setProperty('--cor', tipoDe(pg).cor);
 }
 
+let relogioAviso;
+function avisar(texto) {
+  avisoEl.textContent = texto;
+  avisoEl.classList.add('visivel');
+  clearTimeout(relogioAviso);
+  relogioAviso = setTimeout(() => avisoEl.classList.remove('visivel'), 3500);
+}
+
 // "São Pedro" vira "sao pedro": a busca funciona com ou sem acento
 function normalizar(texto) {
   return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -81,6 +125,23 @@ function formatarDistancia(metros) {
 }
 
 // ── 3. MARCADORES E BALÕES ────────────────────────────────────
+// O aria-label diz ao leitor de tela qual é o PG: sem ele, seriam
+// vários links iguais, todos "Quero conhecer"
+function prepararWhats(el, pg) {
+  const link = el.querySelector('.btn-whats');
+  link.href = linkWhatsApp(pg);
+  link.setAttribute('aria-label', `Quero conhecer: ${pg.nome}, abre o WhatsApp`);
+}
+
+// Mensagem mais curta: quanto menos texto, mais fácil de ler o QR code
+function criarQR(pg) {
+  const msg = encodeURIComponent(`Olá! Quero conhecer o ${pg.nome}.`);
+  const qr = qrcode(0, 'M'); // 0 = tamanho automático, M = correção média
+  qr.addData(`https://wa.me/${pg.whatsapp}?text=${msg}`);
+  qr.make();
+  return qr.createSvgTag({ scalable: true, margin: 8, alt: { text: `QR code do WhatsApp do ${pg.nome}` } });
+}
+
 function criarBalao(pg) {
   const balao = moldeBalao.content.cloneNode(true).querySelector('.balao');
   preencherEtiqueta(balao.querySelector('.etiqueta'), pg);
@@ -88,16 +149,47 @@ function criarBalao(pg) {
   balao.querySelector('.balao-nome').textContent = pg.nome;
   balao.querySelector('.balao-dia').textContent = diaPorExtenso(pg);
   balao.querySelector('.balao-hora').textContent = `às ${horaPorExtenso(pg)}`;
-  balao.querySelector('.btn-whats').href = linkWhatsApp(pg);
+  balao.setAttribute('aria-label', pg.nome);
+  prepararWhats(balao, pg);
+  prepararFavorito(balao, pg);
+
+  const btnCompartilhar = balao.querySelector('.btn-compartilhar');
+  btnCompartilhar.setAttribute('aria-label', `Compartilhar ${pg.nome}`);
+  btnCompartilhar.title = 'Compartilhar';
+  btnCompartilhar.addEventListener('click', () => compartilhar(pg));
+
+  balao.querySelector('.qr').innerHTML = criarQR(pg);
   return balao;
 }
 
 pgs.forEach(pg => {
   const marcador = L.marker([pg.lat, pg.lng], { icon: iconePG(pg, false), alt: pg.nome, title: pg.nome });
-  marcador.bindPopup(criarBalao(pg), { minWidth: 260, maxWidth: 280 });
-  marcador.on('popupopen', () => destacar(pg.id));
-  marcador.on('popupclose', () => destacar(null));
+  marcador.bindPopup(() => criarBalao(pg), { minWidth: 240, maxWidth: Math.min(280, innerWidth - 60) });
+
+  marcador.on('popupopen', evento => {
+    destacar(pg.id);
+    const el = evento.popup.getElement();
+    el.querySelector('.leaflet-popup-close-button').setAttribute('aria-label', 'Fechar');
+    // Leva o foco para o balão, para o leitor de tela anunciar o PG
+    if (!voltarFoco) voltarFoco = marcador.getElement();
+    el.querySelector('.balao').focus({ preventScroll: true });
+  });
+
+  marcador.on('popupclose', evento => {
+    destacar(null);
+    // Devolve o foco para onde a pessoa estava, se ela ainda estava no balão
+    if (evento.popup.getElement().contains(document.activeElement)) {
+      voltarFoco?.focus({ preventScroll: true });
+    }
+    voltarFoco = null;
+  });
+
   marcadores[pg.id] = marcador;
+});
+
+// Esc fecha o balão, de qualquer lugar da página
+document.addEventListener('keydown', evento => {
+  if (evento.key === 'Escape') mapa.closePopup();
 });
 
 // Aumenta o ponto e contorna o card do PG selecionado
@@ -109,7 +201,59 @@ function destacar(id) {
   });
 }
 
-// ── 4. LISTA ──────────────────────────────────────────────────
+// ── 4. FAVORITOS E COMPARTILHAR ───────────────────────────────
+function prepararFavorito(el, pg) {
+  const botao = el.querySelector('.btn-fav');
+  botao.dataset.id = pg.id;
+  botao.setAttribute('aria-label', `Favoritar ${pg.nome}`);
+  botao.title = 'Favoritar';
+  botao.setAttribute('aria-pressed', favoritos.has(pg.id));
+  botao.addEventListener('click', () => alternarFavorito(pg));
+}
+
+function alternarFavorito(pg) {
+  const salvo = !favoritos.has(pg.id);
+  if (salvo) favoritos.add(pg.id);
+  else favoritos.delete(pg.id);
+  salvar('favoritos', [...favoritos]);
+
+  // Atualiza a estrela do card e a do balão sem redesenhar tudo
+  document.querySelectorAll(`.btn-fav[data-id="${pg.id}"]`)
+    .forEach(botao => botao.setAttribute('aria-pressed', salvo));
+  marcadores[pg.id].setIcon(iconePG(pg, pg.id === pgAtivo));
+  contarFavoritos();
+  avisar(salvo ? `${pg.nome} salvo nos favoritos` : `${pg.nome} saiu dos favoritos`);
+
+  // Na aba de favoritos, o PG desmarcado some da lista
+  if (tipoAtivo === 'favoritos') {
+    atualizar();
+    tiposEl.querySelector('.tipo-favoritos').focus({ preventScroll: true });
+  }
+}
+
+function contarFavoritos() {
+  tiposEl.querySelector('.tipo-favoritos strong').textContent =
+    pgs.filter(pg => favoritos.has(pg.id)).length;
+}
+
+async function compartilhar(pg) {
+  const url = location.origin + location.pathname;
+  const texto = `${pg.nome} (${tipoDe(pg).nome}): ${diaPorExtenso(pg).toLowerCase()}, às ${horaPorExtenso(pg)}, bairro ${pg.bairro}. Veja no mapa:`;
+
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: pg.nome, text: texto, url }); // menu do aparelho
+    } else {
+      await navigator.clipboard.writeText(`${texto} ${url}`);
+      avisar('Texto copiado. Agora é só colar na conversa.');
+    }
+  } catch (erro) {
+    // AbortError é a pessoa fechando o menu, não um problema
+    if (erro.name !== 'AbortError') avisar('Não consegui compartilhar. Copie o endereço do site.');
+  }
+}
+
+// ── 5. LISTA ──────────────────────────────────────────────────
 function criarCard(pg) {
   const card = moldeCard.content.cloneNode(true).querySelector('.card');
   card.dataset.id = pg.id;
@@ -119,13 +263,18 @@ function criarCard(pg) {
   card.querySelector('.card-nome').textContent = pg.nome;
   card.querySelector('.card-quando').textContent = `${diaPorExtenso(pg)}, às ${horaPorExtenso(pg)}`;
   card.querySelector('.card-info').textContent = `${pg.bairro}, com ${pg.responsavel}`;
-  card.querySelector('.btn-whats').href = linkWhatsApp(pg);
+  prepararWhats(card, pg);
+  prepararFavorito(card, pg);
 
   if (posicaoUsuario) {
     card.querySelector('.card-distancia').textContent = formatarDistancia(distanciaAte(pg));
   }
 
-  card.querySelector('.btn-mapa').addEventListener('click', () => {
+  const btnMapa = card.querySelector('.btn-mapa');
+  btnMapa.setAttribute('aria-label', `Ver no mapa: ${pg.nome}`);
+  btnMapa.addEventListener('click', () => {
+    mapa.closePopup();
+    voltarFoco = btnMapa;
     mapa.setView([pg.lat, pg.lng], 15, { animate: false });
     marcadores[pg.id].openPopup();
     // No celular o mapa fica acima da lista, então rola até ele
@@ -135,7 +284,7 @@ function criarCard(pg) {
   return card;
 }
 
-// ── 5. FILTRAR E DESENHAR ─────────────────────────────────────
+// ── 6. FILTRAR E DESENHAR ─────────────────────────────────────
 function atualizar() {
   const termo = normalizar(campoBusca.value);
   const dia = filtroDia.value;
@@ -144,7 +293,7 @@ function atualizar() {
     const texto = normalizar(`${pg.nome} ${pg.responsavel} ${pg.bairro}`);
     return texto.includes(termo)
       && (dia === '' || pg.dia === dia)
-      && (tipoAtivo === '' || pg.tipo === tipoAtivo);
+      && (tipoAtivo === '' || pg.tipo === tipoAtivo || (tipoAtivo === 'favoritos' && favoritos.has(pg.id)));
   });
 
   if (posicaoUsuario) {
@@ -162,7 +311,9 @@ function atualizar() {
     else marcadores[pg.id].remove();
   });
 
-  if (visiveis.length === 0) {
+  if (tipoAtivo === 'favoritos' && favoritos.size === 0) {
+    statusEl.textContent = 'Você ainda não tem favoritos. Toque na estrela de um PG para salvar.';
+  } else if (visiveis.length === 0) {
     statusEl.textContent = 'Nenhum PG encontrado. Tente outro tipo, outro dia ou limpe a busca.';
   } else {
     const total = visiveis.length === 1 ? '1 PG encontrado' : `${visiveis.length} PGs encontrados`;
@@ -170,7 +321,7 @@ function atualizar() {
   }
 }
 
-// ── 6. LOCALIZAÇÃO DA PESSOA ──────────────────────────────────
+// ── 7. LOCALIZAÇÃO DA PESSOA ──────────────────────────────────
 function localizar() {
   if (!navigator.geolocation) {
     statusEl.textContent = 'Seu navegador não oferece localização.';
@@ -196,7 +347,7 @@ function localizar() {
       const primeiro = listaEl.querySelector('.card');
       const pontos = [posicaoUsuario];
       if (primeiro) pontos.push(marcadores[primeiro.dataset.id].getLatLng());
-      mapa.fitBounds(L.latLngBounds(pontos), { padding: [60, 60], maxZoom: 15 });
+      mapa.fitBounds(L.latLngBounds(pontos), { padding: [60, 60], maxZoom: 15, animate: !menosMovimento });
     },
     erro => {
       btnLocal.disabled = false;
@@ -208,7 +359,7 @@ function localizar() {
   );
 }
 
-// ── 7. INÍCIO ─────────────────────────────────────────────────
+// ── 8. INÍCIO ─────────────────────────────────────────────────
 // Cria só os dias que existem nos dados, na ordem da semana
 const semana = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
 semana
@@ -230,20 +381,28 @@ function criarBotaoTipo(id, nome, cor, total) {
 
   const rotulo = document.createElement('span');
   rotulo.textContent = nome;
+  botao.dataset.letra = id === '' ? '' : nome[0]; // usada pelo CSS na opção "Letras nos pontos"
   const numero = document.createElement('strong');
   numero.textContent = total;
   botao.append(rotulo, numero);
 
   botao.addEventListener('click', () => {
-    tipoAtivo = id;
-    tiposEl.querySelectorAll('.tipo').forEach(b => b.setAttribute('aria-pressed', b === botao));
-    atualizar();
+    escolherTipo(botao, id);
   });
 
   tiposEl.append(botao);
+  return botao;
 }
 
-criarBotaoTipo('', 'Todos os PGs', '#ffffff', pgs.length);
+function escolherTipo(botao, id) {
+  tipoAtivo = id;
+  tiposEl.querySelectorAll('.tipo').forEach(b => b.setAttribute('aria-pressed', b === botao));
+  atualizar();
+}
+
+const botaoTodos = criarBotaoTipo('', 'Todos os PGs', '#ffffff', pgs.length);
+criarBotaoTipo('favoritos', 'Meus favoritos', '#ffd24d', 0).classList.add('tipo-favoritos');
+contarFavoritos();
 tipos.forEach(tipo => {
   const total = pgs.filter(pg => pg.tipo === tipo.id).length;
   if (total > 0) criarBotaoTipo(tipo.id, tipo.nome, tipo.cor, total);
@@ -254,3 +413,68 @@ filtroDia.addEventListener('change', atualizar);
 btnLocal.addEventListener('click', localizar);
 
 atualizar();
+
+// ── 9. ACESSIBILIDADE E MODO TOTEM ────────────────────────────
+const btnAcesso    = document.getElementById('btnAcesso');
+const opcoesAcesso = document.getElementById('opcoesAcesso');
+const opContraste  = document.getElementById('opContraste');
+const opLetras     = document.getElementById('opLetras');
+const raiz         = document.documentElement; // a tag <html>
+
+btnAcesso.addEventListener('click', () => {
+  opcoesAcesso.hidden = !opcoesAcesso.hidden;
+  btnAcesso.setAttribute('aria-expanded', !opcoesAcesso.hidden);
+});
+
+// O JS só liga as opções no <html>; quem muda o visual é o style.css
+function aplicarAcesso({ texto, contraste, letras }) {
+  raiz.dataset.texto = texto;
+  raiz.classList.toggle('contraste', contraste);
+  raiz.classList.toggle('letras', letras);
+
+  document.querySelector(`input[name="texto"][value="${texto}"]`).checked = true;
+  opContraste.checked = contraste;
+  opLetras.checked = letras;
+
+  mapa.invalidateSize(); // avisa o Leaflet que o espaço do mapa pode ter mudado
+}
+
+opcoesAcesso.addEventListener('change', () => {
+  const escolhas = {
+    texto: document.querySelector('input[name="texto"]:checked').value,
+    contraste: opContraste.checked,
+    letras: opLetras.checked
+  };
+  aplicarAcesso(escolhas);
+  salvar('acesso', escolhas);
+});
+
+const acessoPadrao = { texto: modoTotem ? 'grande' : 'normal', contraste: false, letras: false };
+aplicarAcesso({ ...acessoPadrao, ...ler('acesso', {}) });
+
+// No totem, volta ao início depois de 60 segundos sem ninguém mexer
+if (modoTotem) {
+  raiz.classList.add('totem');
+
+  const voltarAoInicio = () => {
+    mapa.closePopup();
+    campoBusca.value = '';
+    filtroDia.value = '';
+    posicaoUsuario = null;
+    marcadorUsuario?.remove();
+    opcoesAcesso.hidden = true;
+    btnAcesso.setAttribute('aria-expanded', false);
+    aplicarAcesso(acessoPadrao);
+    escolherTipo(botaoTodos, '');
+    enquadrarTodos();
+    scrollTo(0, 0);
+  };
+
+  let relogio;
+  const reiniciarRelogio = () => {
+    clearTimeout(relogio);
+    relogio = setTimeout(voltarAoInicio, 60000);
+  };
+  ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll'].forEach(evento => addEventListener(evento, reiniciarRelogio, { passive: true }));
+  reiniciarRelogio();
+}
