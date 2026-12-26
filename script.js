@@ -62,7 +62,7 @@ enquadrarTodos();
 function iconePG(pg, ativo) {
   return L.divIcon({
     className: `ponto${ativo ? ' ativo' : ''}${favoritos.has(pg.id) ? ' favorito' : ''}`,
-    html: `<span style="--cor: ${tipoDe(pg).cor}">${letraDe(tipoDe(pg))}</span>`,
+    html: `<span aria-hidden="true" style="--cor: ${tipoDe(pg).cor}">${letraDe(tipoDe(pg))}</span>`,
     iconSize: [36, 36],  // área de toque, maior que o ponto visível
     popupAnchor: [0, -10]
   });
