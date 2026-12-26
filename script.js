@@ -64,7 +64,7 @@ enquadrarTodos();
 function iconePG(pg, ativo) {
   return L.divIcon({
     className: `ponto${ativo ? ' ativo' : ''}${favoritos.has(pg.id) ? ' favorito' : ''}`,
-    html: `<span aria-hidden="true" style="--cor: ${tipoDe(pg).cor}">${letraDe(tipoDe(pg))}</span>`,
+    html: `<span aria-hidden="true" style="--cor: ${corDe(pg)}">${letraDe(tipoDe(pg))}</span>`,
     iconSize: [36, 36],  // área de toque, maior que o ponto visível
     popupAnchor: [0, -10]
   });
@@ -86,6 +86,11 @@ function linkWhatsApp(pg) {
 // Acha o tipo (nome e cor) de um PG
 function tipoDe(pg) {
   return tipos.find(tipo => tipo.id === pg.tipo);
+}
+
+// Cor do ponto no mapa: a do tipo ou, com os tipos escondidos, uma só para todos
+function corDe(pg) {
+  return mostrarTipos ? tipoDe(pg).cor : '#f7566e';
 }
 
 // Primeira letra do tipo. Ajuda quem não distingue bem as cores
@@ -188,6 +193,8 @@ function criarBalao(pg) {
     rota.href = linkRota(pg);
     rota.setAttribute('aria-label', `Como chegar: ${pg.nome}, abre o Google Maps`);
     rota.hidden = false;
+    // Sem WhatsApp, "Como chegar" ocupa o lugar do botão principal
+    if (!numeroDe(pg)) balao.querySelector('.balao-acoes').prepend(rota);
   }
   return balao;
 }
@@ -274,7 +281,7 @@ function contarFavoritos() {
 
 async function compartilhar(pg) {
   const url = location.origin + location.pathname;
-  const texto = `${pg.nome} (${tipoDe(pg).nome}): ${diaPorExtenso(pg).toLowerCase()}, às ${horaPorExtenso(pg)}, bairro ${pg.bairro}. Veja no mapa:`;
+  const texto = `${pg.nome}${mostrarTipos ? ` (${tipoDe(pg).nome})` : ''}: ${diaPorExtenso(pg).toLowerCase()}, às ${horaPorExtenso(pg)}, bairro ${pg.bairro}. Veja no mapa:`;
 
   try {
     if (navigator.share) {
@@ -459,7 +466,7 @@ btnTipos.addEventListener('click', () => abrirTipos(tiposEl.hidden));
 const botaoTodos = criarBotaoTipo('', 'Todos os PGs', '#ffffff', pgs.length);
 criarBotaoTipo('favoritos', 'Meus favoritos', '#ffd24d', 0).classList.add('tipo-favoritos');
 contarFavoritos();
-tipos.forEach(tipo => {
+if (mostrarTipos) tipos.forEach(tipo => {
   const total = pgs.filter(pg => pg.tipo === tipo.id).length;
   if (total > 0) criarBotaoTipo(tipo.id, tipo.nome, tipo.cor, total);
 });
@@ -486,7 +493,8 @@ btnAcesso.addEventListener('click', () => {
 function aplicarAcesso({ texto, contraste, letras }) {
   raiz.dataset.texto = texto;
   raiz.classList.toggle('contraste', contraste);
-  raiz.classList.toggle('letras', letras);
+  raiz.classList.toggle('letras', letras && mostrarTipos);
+  raiz.classList.toggle('sem-tipos', !mostrarTipos);
 
   document.querySelector(`input[name="texto"][value="${texto}"]`).checked = true;
   opContraste.checked = contraste;

@@ -4,14 +4,12 @@ Mapa interativo para encontrar os pequenos grupos (PGs) da Igreja Batista Memori
 
 **[Abrir o site](https://thepaulojorge.github.io/mapa-interativo-pgs/)**
 
-![Tela do Mapa de PGs, com a lista de tipos à esquerda e o mapa de Teresópolis à direita](print.png)
-
-> Os PGs, nomes e telefones exibidos hoje são fictícios.
+![Tela do Mapa de PGs, com a busca à esquerda e o mapa de Teresópolis à direita](print.png)
 
 ## Funcionalidades
 
-- Mapa com pontos coloridos por tipo de PG
-- Filtros por tipo, dia da semana e busca por nome, responsável ou bairro
+- Mapa com a localização, o dia e o horário de cada PG, e rota pelo Google Maps
+- Filtros por dia da semana e busca por nome, responsável ou bairro
 - Ordenação do PG mais próximo ao mais distante, com a localização da pessoa
 - Contato pelo WhatsApp com mensagem pronta, e por QR code em telas grandes
 - Favoritos salvos no navegador
@@ -21,14 +19,13 @@ Mapa interativo para encontrar os pequenos grupos (PGs) da Igreja Batista Memori
 ## Acessibilidade
 
 - Três tamanhos de texto e opção de alto contraste
-- Letras nos pontos do mapa, para não depender só das cores
 - Uso completo pelo teclado, com foco visível e atalho para a lista
 - Nomes descritivos para leitores de tela
 - Respeito à preferência do sistema por menos movimento
 
 ## Privacidade
 
-O mapa mostra só a região aproximada de cada grupo. O endereço é passado pelo responsável, na conversa. A localização da pessoa é usada apenas no navegador dela e não é enviada a nenhum servidor do projeto.
+Os endereços aparecem com a autorização dos líderes. Um PG sem o campo `endereco` mostra só a região. A localização da pessoa é usada apenas no navegador dela e não é enviada a nenhum servidor do projeto.
 
 ## Tecnologias
 
@@ -63,8 +60,9 @@ Os dados ficam em `pgs.js`. Cada grupo segue este formato:
   tipo: "todos",               // um dos ids da lista "tipos"
   dia: "Quarta-feira",
   horario: "19:30",
-  whatsapp: "5521000000000",   // 55 + DDD + número, só dígitos
-  lat: -22.4141,               // ponto aproximado, não o endereço
+  whatsapp: "",                // vazio usa o número da igreja (whatsappIgreja)
+  endereco: "",                // rua e número, só com autorização. Vazio mostra só a região
+  lat: -22.4141,
   lng: -42.9694
 }
 ```

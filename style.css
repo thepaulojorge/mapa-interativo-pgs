@@ -281,6 +281,11 @@ button, input, select { font: inherit; color: inherit; }
   border-radius: 99px;
 }
 
+.sem-tipos .etiqueta,
+.sem-tipos .opcao-letras { display: none; }
+.sem-tipos .card-topo { float: right; margin-left: 8px; }
+.sem-tipos .card-nome { margin-top: 0; }
+
 /* ── LISTA E CARDS ─────────────────────────────────────────── */
 .status { margin: 16px 0 10px; font-size: 0.9375rem; color: var(--suave); }
 
@@ -368,6 +373,7 @@ button, input, select { font: inherit; color: inherit; }
 .leaflet-container .balao a.btn-whats { color: var(--sobre-vermelho); }
 
 .balao .btn-rota { width: 100%; margin-top: 8px; border-color: var(--linha); }
+.balao-acoes .btn-rota { margin-top: 0; }
 .leaflet-container .balao a.btn-rota { color: var(--texto); }
 .balao-qr { display: none; align-items: center; gap: 12px; margin-top: 12px; }
 .balao-qr .qr { flex-shrink: 0; width: 120px; background: #ffffff; border-radius: 8px; overflow: hidden; }
