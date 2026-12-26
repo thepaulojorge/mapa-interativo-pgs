@@ -7,6 +7,7 @@ const listaEl    = document.getElementById('lista');
 const moldeCard  = document.getElementById('moldeCard');
 const moldeBalao = document.getElementById('moldeBalao');
 const tiposEl    = document.getElementById('tipos');
+const btnTipos   = document.getElementById('btnTipos');
 const avisoEl    = document.getElementById('aviso');
 
 // ── ESTADO ────────────────────────────────────────────────────
@@ -187,9 +188,14 @@ pgs.forEach(pg => {
   marcadores[pg.id] = marcador;
 });
 
-// Esc fecha o balão, de qualquer lugar da página
+// Esc fecha o balão e o menu de tipos, de qualquer lugar da página
 document.addEventListener('keydown', evento => {
-  if (evento.key === 'Escape') mapa.closePopup();
+  if (evento.key !== 'Escape') return;
+  mapa.closePopup();
+  if (!tiposEl.hidden) {
+    abrirTipos(false);
+    btnTipos.focus();
+  }
 });
 
 // Aumenta o ponto e contorna o card do PG selecionado
@@ -227,13 +233,14 @@ function alternarFavorito(pg) {
   // Na aba de favoritos, o PG desmarcado some da lista
   if (tipoAtivo === 'favoritos') {
     atualizar();
-    tiposEl.querySelector('.tipo-favoritos').focus({ preventScroll: true });
+    btnTipos.focus({ preventScroll: true });
   }
 }
 
 function contarFavoritos() {
   tiposEl.querySelector('.tipo-favoritos strong').textContent =
     pgs.filter(pg => favoritos.has(pg.id)).length;
+  mostrarTipoAtual();
 }
 
 async function compartilhar(pg) {
@@ -388,6 +395,7 @@ function criarBotaoTipo(id, nome, cor, total) {
 
   botao.addEventListener('click', () => {
     escolherTipo(botao, id);
+    btnTipos.focus(); // a lista fechou, então o foco volta para o menu
   });
 
   tiposEl.append(botao);
@@ -397,8 +405,27 @@ function criarBotaoTipo(id, nome, cor, total) {
 function escolherTipo(botao, id) {
   tipoAtivo = id;
   tiposEl.querySelectorAll('.tipo').forEach(b => b.setAttribute('aria-pressed', b === botao));
+  mostrarTipoAtual();
+  abrirTipos(false);
   atualizar();
 }
+
+// Abre ou fecha a lista de tipos
+function abrirTipos(aberto) {
+  tiposEl.hidden = !aberto;
+  btnTipos.setAttribute('aria-expanded', aberto);
+}
+
+// Copia o tipo escolhido (cor, nome e quantidade) para o botão do menu
+function mostrarTipoAtual() {
+  const atual = tiposEl.querySelector('[aria-pressed="true"]');
+  btnTipos.replaceChildren(...atual.cloneNode(true).children);
+  btnTipos.style.setProperty('--cor', atual.style.getPropertyValue('--cor'));
+  btnTipos.dataset.letra = atual.dataset.letra;
+  btnTipos.classList.toggle('tipo-favoritos', atual.classList.contains('tipo-favoritos'));
+}
+
+btnTipos.addEventListener('click', () => abrirTipos(tiposEl.hidden));
 
 const botaoTodos = criarBotaoTipo('', 'Todos os PGs', '#ffffff', pgs.length);
 criarBotaoTipo('favoritos', 'Meus favoritos', '#ffd24d', 0).classList.add('tipo-favoritos');

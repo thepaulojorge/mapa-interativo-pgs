@@ -41,7 +41,9 @@
     <header class="topo">
       <div class="topo-linha">
         <img class="logo" src="LogoIBMT.webp" width="900" height="260" alt="Igreja Batista Memorial em Teresópolis" />
-        <button type="button" class="btn btn-acesso" id="btnAcesso" aria-expanded="false" aria-controls="opcoesAcesso">Acessibilidade</button>
+        <button type="button" class="btn-icone" id="btnAcesso" aria-label="Acessibilidade" title="Acessibilidade" aria-expanded="false" aria-controls="opcoesAcesso">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.5"/><path d="M4.5 8.5 12 10l7.5-1.5M12 10v4.5m0 0L8.5 21M12 14.5l3.5 6.5"/></svg>
+        </button>
       </div>
 
       <div class="acesso" id="opcoesAcesso" hidden>
@@ -66,8 +68,13 @@
     </header>
 
     <section class="painel" id="painel" tabindex="-1" aria-label="Lista de pequenos grupos">
-      <!-- Os botões de tipo são criados pelo script.js -->
-      <div class="tipos" id="tipos" role="group" aria-label="Filtrar por tipo de PG"></div>
+      <!-- Menu retrátil: este botão mostra o tipo escolhido e abre a lista.
+           O conteúdo dele e os botões da lista são criados pelo script.js -->
+      <div class="menu-tipos">
+        <span class="rotulo" id="rotuloTipo">Tipo de PG</span>
+        <button type="button" class="tipo tipo-atual" id="btnTipos" aria-labelledby="rotuloTipo btnTipos" aria-expanded="false" aria-controls="tipos"></button>
+        <div class="tipos" id="tipos" role="group" aria-label="Filtrar por tipo de PG" hidden></div>
+      </div>
 
       <div class="filtros">
         <label class="campo">
