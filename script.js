@@ -34,7 +34,8 @@ function ler(chave, padrao) {
   try { return JSON.parse(localStorage.getItem(`mapaPgs:${chave}`)) ?? padrao; } catch { return padrao; }
 }
 
-const favoritos = new Set(ler('favoritos', []));
+// Ignora favoritos de PGs que não existem mais
+const favoritos = new Set(ler('favoritos', []).filter(id => pgs.some(pg => pg.id === id)));
 
 // Respeita quem pediu menos movimento nas configurações do aparelho
 const menosMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -70,9 +71,16 @@ function iconePG(pg, ativo) {
 }
 
 // ── 2. FUNÇÕES DE APOIO ───────────────────────────────────────
+// Número do responsável ou, na falta dele, o da igreja
+function numeroDe(pg) {
+  return pg.whatsapp || whatsappIgreja;
+}
+
 function linkWhatsApp(pg) {
-  const msg = `Olá, ${pg.responsavel}! Vi o ${pg.nome} no mapa e gostaria de participar.`;
-  return `https://wa.me/${pg.whatsapp}?text=${encodeURIComponent(msg)}`;
+  // O número da igreja pode ser atendido por qualquer pessoa, então vai sem nome
+  const saudacao = pg.whatsapp ? `Olá, ${pg.responsavel}!` : 'Olá!';
+  const msg = `${saudacao} Vi o ${pg.nome} no mapa e gostaria de participar.`;
+  return `https://wa.me/${numeroDe(pg)}?text=${encodeURIComponent(msg)}`;
 }
 
 // Acha o tipo (nome e cor) de um PG
@@ -126,10 +134,18 @@ function formatarDistancia(metros) {
 }
 
 // ── 3. MARCADORES E BALÕES ────────────────────────────────────
+// Abre a rota no Google Maps, saindo de onde a pessoa está
+function linkRota(pg) {
+  const destino = `${pg.endereco}, ${pg.bairro}, Teresópolis - RJ`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}`;
+}
+
 // O aria-label diz ao leitor de tela qual é o PG: sem ele, seriam
 // vários links iguais, todos "Quero conhecer"
 function prepararWhats(el, pg) {
   const link = el.querySelector('.btn-whats');
+  link.hidden = !numeroDe(pg);
+  if (link.hidden) return;
   link.href = linkWhatsApp(pg);
   link.setAttribute('aria-label', `Quero conhecer: ${pg.nome}, abre o WhatsApp`);
 }
@@ -138,7 +154,7 @@ function prepararWhats(el, pg) {
 function criarQR(pg) {
   const msg = encodeURIComponent(`Olá! Quero conhecer o ${pg.nome}.`);
   const qr = qrcode(0, 'M'); // 0 = tamanho automático, M = correção média
-  qr.addData(`https://wa.me/${pg.whatsapp}?text=${msg}`);
+  qr.addData(`https://wa.me/${numeroDe(pg)}?text=${msg}`);
   qr.make();
   return qr.createSvgTag({ scalable: true, margin: 8, alt: { text: `QR code do WhatsApp do ${pg.nome}` } });
 }
@@ -159,7 +175,20 @@ function criarBalao(pg) {
   btnCompartilhar.title = 'Compartilhar';
   btnCompartilhar.addEventListener('click', () => compartilhar(pg));
 
-  balao.querySelector('.qr').innerHTML = criarQR(pg);
+  if (numeroDe(pg)) {
+    balao.querySelector('.qr').innerHTML = criarQR(pg);
+  } else {
+    balao.querySelector('.balao-qr').hidden = true;
+    balao.querySelector('.balao-aviso').textContent = 'Região aproximada. Contato em breve.';
+  }
+
+  if (pg.endereco) {
+    balao.querySelector('.balao-aviso').textContent = `${pg.endereco}, ${pg.bairro}`;
+    const rota = balao.querySelector('.btn-rota');
+    rota.href = linkRota(pg);
+    rota.setAttribute('aria-label', `Como chegar: ${pg.nome}, abre o Google Maps`);
+    rota.hidden = false;
+  }
   return balao;
 }
 

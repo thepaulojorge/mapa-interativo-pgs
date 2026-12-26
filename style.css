@@ -367,6 +367,8 @@ button, input, select { font: inherit; color: inherit; }
 .balao-acoes .btn { flex: 1; }
 .leaflet-container .balao a.btn-whats { color: var(--sobre-vermelho); }
 
+.balao .btn-rota { width: 100%; margin-top: 8px; border-color: var(--linha); }
+.leaflet-container .balao a.btn-rota { color: var(--texto); }
 .balao-qr { display: none; align-items: center; gap: 12px; margin-top: 12px; }
 .balao-qr .qr { flex-shrink: 0; width: 120px; background: #ffffff; border-radius: 8px; overflow: hidden; }
 .balao-qr svg { display: block; width: 100%; height: auto; }
@@ -416,6 +418,7 @@ button, input, select { font: inherit; color: inherit; }
 /* ── MODO TOTEM (endereço com ?totem) ──────────────────────── */
 /* Num aparelho público, o contato é pelo QR code e nada é salvo */
 .totem .btn-whats,
+.totem .btn-rota,
 .totem .btn-compartilhar,
 .totem .btn-fav,
 .totem .tipo-favoritos { display: none; }

@@ -143,13 +143,15 @@
         <strong class="balao-dia"></strong>
         <span class="balao-hora"></span>
       </p>
-      <p class="balao-aviso">Região aproximada. O responsável passa o endereço na conversa.</p>
+      <p class="balao-aviso">Região aproximada. O endereço é combinado na conversa.</p>
       <div class="balao-acoes">
         <a class="btn btn-whats" target="_blank" rel="noopener">Quero conhecer</a>
         <button type="button" class="btn-icone btn-compartilhar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 12v7h14v-7"/></svg>
         </button>
       </div>
+      <!-- Só aparece nos PGs com endereço preenchido -->
+      <a class="btn btn-rota" target="_blank" rel="noopener" hidden>Como chegar</a>
       <!-- Aparece só em telas grandes: no celular a pessoa já toca no botão -->
       <div class="balao-qr">
         <div class="qr"></div>
